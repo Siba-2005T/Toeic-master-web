@@ -13,6 +13,9 @@
     params: {},
     standaloneDownloadAvailable: false,
     standaloneProbeDone: false,
+    liteApkAvailable: false,
+    fullApkAvailable: false,
+    deferredInstallPrompt: null,
 
     // Dashboard state
     dashFilter: 'all',
@@ -336,14 +339,113 @@
       .catch(function () {
         appState.standaloneDownloadAvailable = false;
       });
+
+    fetch('/api/config')
+      .then(function (res) { return res && res.ok ? res.json() : null; })
+      .then(function (cfg) {
+        if (cfg && typeof cfg === 'object') {
+          appState.liteApkAvailable = Boolean(cfg.hasLiteApk);
+          appState.fullApkAvailable = Boolean(cfg.hasFullApk);
+          if (appState.currentView === 'dashboard') {
+            const slot = document.getElementById('standalone-download-slot');
+            if (slot) slot.innerHTML = renderStandaloneDownloadButton();
+          }
+        }
+      })
+      .catch(function () {});
+  }
+
+  function openInstallAppModal() {
+    const hasNativePrompt = Boolean(appState.deferredInstallPrompt);
+    const bodyHtml = ''
+      + '<div style="display:flex;flex-direction:column;gap:14px;">'
+      + '  <div class="card" style="padding:14px;border:1.5px solid var(--primary);">'
+      + '    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">'
+      +        icon('smartphone', 'icon')
+      + '      <strong style="font-size:15px;">1. Điện thoại Android — Cài đặt file .APK gốc</strong>'
+      + '    </div>'
+      + '    <p class="text-xs text-muted" style="margin:0 0 10px;line-height:1.5;">Ứng dụng Android gốc (Jetpack Compose) tích hợp sẵn 4.000 đáp án 20 đề ETS, chấm điểm 990, Luyện Part, Sổ tay câu sai, Flashcards SM-2, đọc PDF &amp; phát MP3 lặp A-B.</p>'
+      + '    <div style="display:flex;flex-wrap:wrap;gap:8px;">'
+      + (appState.liteApkAvailable
+        ? '<a href="/ToeicMaster.apk" download="ToeicMaster.apk" class="btn btn-primary btn-sm" data-testid="download-lite-apk-btn">'
+          + icon('download', 'icon-sm') + '<span>Tải ToeicMaster.apk (~18 MB - Nhanh)</span></a>'
+        : '')
+      + (appState.fullApkAvailable
+        ? '<a href="/ToeicApp_Latest.apk" download="ToeicMaster_Full_Offline.apk" class="btn btn-amber btn-sm" data-testid="download-full-apk-btn">'
+          + icon('download', 'icon-sm') + '<span>Tải APK Full Offline (~552 MB - Có sẵn 20 MP3 &amp; PDF)</span></a>'
+        : '')
+      + (!appState.liteApkAvailable && !appState.fullApkAvailable
+        ? '<span class="text-xs text-muted">File APK hiện chưa đặt trên máy chủ này.</span>'
+        : '')
+      + '    </div>'
+      + '  </div>'
+
+      + '  <div class="card" style="padding:14px;">'
+      + '    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">'
+      +        icon('sparkles', 'icon')
+      + '      <strong style="font-size:15px;">2. iPhone / iPad (iOS) &amp; Android — Cài App lên Màn hình chính</strong>'
+      + '    </div>'
+      + '    <p class="text-xs text-muted" style="margin:0 0 8px;line-height:1.55;">iOS không dùng file <code>.apk</code>, nhưng bạn có thể cài trực tiếp trang này thành <strong>Ứng dụng toàn màn hình (PWA)</strong> có icon riêng ngoài màn hình chính và dùng được cả khi tắt mạng:</p>'
+      + '    <ol class="text-xs" style="margin:0 0 10px;padding-left:18px;line-height:1.65;">'
+      + '      <li>Trên <strong>iPhone / iPad (Safari)</strong>: Nhấn nút <strong>Chia sẻ (Share)</strong> ở thanh dưới trình duyệt &rarr; chọn <strong>&ldquo;Thêm vào MH chính&rdquo; (Add to Home Screen)</strong> &rarr; nhấn <strong>Thêm</strong>.</li>'
+      + '      <li>Trên <strong>Android (Chrome)</strong>: Nhấn menu <strong>&#8942;</strong> góc phải &rarr; chọn <strong>&ldquo;Cài đặt ứng dụng&rdquo; (Install app)</strong>.</li>'
+      + '    </ol>'
+      + (hasNativePrompt
+        ? '<button type="button" class="btn btn-primary btn-sm" id="btn-trigger-pwa-prompt">' + icon('download', 'icon-sm') + '<span>Cài đặt Ứng dụng ngay (1 chạm)</span></button>'
+        : '')
+      + '  </div>'
+
+      + (appState.standaloneDownloadAvailable
+        ? '<div class="card" style="padding:14px;">'
+          + '  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">'
+          + '    <div><strong style="font-size:14px;">3. File HTML Độc lập 1-file (~320 KB)</strong><p class="text-xs text-muted" style="margin:2px 0 0;">Mở trực tiếp trong ứng dụng Tệp (Files) không cần mạng.</p></div>'
+          + '    <a href="/toeic_standalone.html" download="toeic_standalone.html" class="btn btn-secondary btn-sm">' + icon('file', 'icon-sm') + '<span>Tải file .HTML</span></a>'
+          + '  </div>'
+          + '</div>'
+        : '')
+      + '</div>';
+
+    openModal({
+      title: 'Tải & Cài đặt Ứng dụng TOEIC Master',
+      wide: true,
+      bodyHtml: bodyHtml,
+      footerHtml: '<button type="button" class="btn btn-secondary" id="btn-close-install-modal">Đóng</button>',
+      onMount: function (card, close) {
+        const cBtn = card.querySelector('#btn-close-install-modal');
+        if (cBtn) cBtn.addEventListener('click', close);
+        const pwaBtn = card.querySelector('#btn-trigger-pwa-prompt');
+        if (pwaBtn && appState.deferredInstallPrompt) {
+          pwaBtn.addEventListener('click', function () {
+            const promptEvent = appState.deferredInstallPrompt;
+            appState.deferredInstallPrompt = null;
+            promptEvent.prompt();
+            close();
+          });
+        }
+      }
+    });
   }
 
   function renderStandaloneDownloadButton() {
-    if (!appState.standaloneDownloadAvailable || !isHttpProtocol()) return '';
-    return '<a href="/toeic_standalone.html" download="toeic_standalone.html" class="btn btn-amber btn-sm" data-testid="download-standalone-btn">'
-      + icon('smartphone', 'icon-sm')
-      + '<span>Tải bản HTML dùng offline (Android/iOS)</span>'
-      + '</a>';
+    if (!isHttpProtocol()) return '';
+    const parts = [];
+    if (appState.liteApkAvailable || appState.fullApkAvailable || isHttpProtocol()) {
+      parts.push(
+        '<button type="button" class="btn btn-amber btn-sm" data-open-install-app="1" data-testid="install-app-btn">'
+        + icon('download', 'icon-sm')
+        + '<span>Tải App (.APK / iOS)</span>'
+        + '</button>'
+      );
+    }
+    if (appState.standaloneDownloadAvailable) {
+      parts.push(
+        '<a href="/toeic_standalone.html" download="toeic_standalone.html" class="btn btn-secondary btn-sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.3);" data-testid="download-standalone-btn">'
+        + icon('smartphone', 'icon-sm')
+        + '<span>Bản HTML Offline</span>'
+        + '</a>'
+      );
+    }
+    return '<div style="display:flex;flex-wrap:wrap;gap:8px;">' + parts.join('') + '</div>';
   }
 
   // ===================== SHELL CHUNG =====================
@@ -3220,6 +3322,28 @@
 
     attachGlobalShortcuts();
     probeStandaloneDownload();
+
+    if (!global.__TOEIC_INSTALL_BOUND__) {
+      global.__TOEIC_INSTALL_BOUND__ = true;
+      global.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        appState.deferredInstallPrompt = e;
+      });
+      document.addEventListener('click', function (e) {
+        const trigger = e.target && e.target.closest ? e.target.closest('[data-open-install-app]') : null;
+        if (trigger) {
+          e.preventDefault();
+          openInstallAppModal();
+        }
+      });
+      if (
+        isHttpProtocol() &&
+        'serviceWorker' in navigator &&
+        (global.location.protocol === 'https:' || global.location.hostname === 'localhost')
+      ) {
+        navigator.serviceWorker.register('/sw.js').catch(function () {});
+      }
+    }
 
     global.addEventListener('hashchange', function () {
       if (expectedProgrammaticHash !== null && global.location.hash === expectedProgrammaticHash) {
