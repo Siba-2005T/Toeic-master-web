@@ -1703,3 +1703,693 @@ button:disabled {
 @media (min-width: 768px) {
   .grid-2 { grid-template-columns: 1fr 1fr; }
 }
+
+/* ==========================================================================
+   APK-Style Mobile Layout System (< 768px) & Desktop Right-Pane Wrapper
+   - Giữ nguyên 100% giao diện Laptop/Desktop (>= 768px)
+   - Biến giao diện Mobile Web (< 768px) giống hệt bản ứng dụng Android .APK
+   ========================================================================== */
+
+.mobile-only-inline,
+.mobile-only-inline-flex,
+.mobile-only-block {
+  display: none !important;
+}
+
+.desktop-only-inline {
+  display: inline;
+}
+
+.desktop-only-inline-flex {
+  display: inline-flex;
+}
+
+.desktop-only-flex {
+  display: flex;
+}
+
+.play-btn-label {
+  display: none;
+}
+
+.audio-right-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#mv-audio-time {
+  display: none;
+}
+
+.audio-extra-drawer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.audio-offline-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background-color: var(--amber-soft);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+@media (min-width: 768px) {
+  .pane-right-wrap {
+    width: 44%;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    background-color: var(--bg-surface);
+  }
+  .pane-right-wrap .pane-omr {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .pane-right-wrap {
+    width: 42%;
+  }
+}
+
+/* ---------------- MOBILE APK EXPERIENCE (< 768px) ---------------- */
+@media (max-width: 767px) {
+  :root {
+    --header-height: 56px;
+  }
+
+  .desktop-only-inline,
+  .desktop-only-inline-flex,
+  .desktop-only-flex {
+    display: none !important;
+  }
+
+  .mobile-only-inline {
+    display: inline !important;
+  }
+
+  .mobile-only-inline-flex {
+    display: inline-flex !important;
+  }
+
+  .mobile-only-block {
+    display: block !important;
+  }
+
+  /* 1. App Top Header giống DashboardScreen.kt của APK */
+  .top-header-inner {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .brand-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #1D4ED8, #06B6D4);
+  }
+
+  .apk-t-mark {
+    font-size: 19px;
+    font-weight: 900;
+    color: #FFFFFF;
+    line-height: 1;
+  }
+
+  .brand-sub {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    font-weight: 800;
+  }
+
+  .brand-title {
+    font-size: 15.5px;
+  }
+
+  .apk-streak-pill {
+    align-items: center;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background-color: #FFFBEB;
+    border: 1px solid #FDE68A;
+    color: #B45309;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  [data-theme="dark"] .apk-streak-pill {
+    background-color: rgba(245, 158, 11, 0.18);
+    border-color: rgba(251, 191, 36, 0.35);
+    color: #FCD34D;
+  }
+
+  /* 2. Mobile Dashboard gọn 1 màn hình thấy ngay danh sách Đề thi */
+  .main-content {
+    padding: 12px 12px calc(74px + env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+
+  .hero-banner {
+    background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 55%, #0891B2 100%);
+    border-radius: 18px;
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .hero-top {
+    gap: 8px;
+    align-items: center;
+  }
+
+  .hero-title {
+    font-size: 16px;
+    margin: 4px 0 0;
+  }
+
+  .hero-sub {
+    display: none;
+  }
+
+  .hero-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .hero-metric-box {
+    padding: 8px;
+    border-radius: 10px;
+  }
+
+  .hero-metric-label {
+    font-size: 9.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hero-metric-value {
+    font-size: 13.5px;
+    margin-top: 2px;
+  }
+
+  .hero-metric-box .text-xs {
+    display: none;
+  }
+
+  .quick-actions-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .quick-card {
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .quick-card:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .quick-card-head {
+    display: none;
+  }
+
+  .quick-card .btn {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    border-radius: 12px;
+  }
+
+  .stats-grid-4 {
+    display: none;
+  }
+
+  .toolbar-card {
+    padding: 10px 12px;
+    gap: 8px;
+    border-radius: 14px;
+  }
+
+  .chip-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  /* Thẻ Đề thi có thanh viền xanh gradient 4px trên đỉnh y hệt APK */
+  .test-grid {
+    gap: 12px;
+  }
+
+  .test-card {
+    position: relative;
+    overflow: hidden;
+    padding: 16px 14px 14px;
+    border-radius: 16px;
+    gap: 10px;
+  }
+
+  .test-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #1E40AF, #06B6D4);
+  }
+
+  .test-card-score-box {
+    padding: 8px 10px;
+  }
+
+  /* 3. Phòng Thi & Xem Lại Mobile: Header + Thanh APK Subbar + Chia đôi Trên/Dưới + Audio Đáy */
+  .workspace-header {
+    padding: calc(4px + env(safe-area-inset-top)) 8px 4px;
+    gap: 4px;
+  }
+
+  .workspace-title {
+    font-size: 13.5px;
+  }
+
+  .workspace-subtitle {
+    font-size: 10.5px;
+  }
+
+  .workspace-header-actions {
+    gap: 4px;
+  }
+
+  .workspace-header .icon-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .workspace-header .btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .timer-pill {
+    min-height: 36px;
+    padding: 4px 8px;
+    font-size: 12px;
+    gap: 4px;
+    border-radius: 10px;
+  }
+
+  /* Thanh Sub-bar APK: Trái [Đề LC | Đề RC], Phải [Chia đôi | Chỉ Đề | Phiếu TL] */
+  .mobile-pane-tabs.apk-subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    background-color: var(--bg-surface);
+    border-bottom: 1px solid var(--border-color);
+    overflow-x: auto;
+  }
+
+  .apk-doc-chips,
+  .apk-layout-chips {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .apk-sub-chip {
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    background-color: var(--bg-surface-alt);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    white-space: nowrap;
+  }
+
+  .apk-sub-chip.active {
+    background-color: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .mobile-pane-tab.apk-mode-chip {
+    min-height: 34px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  /* Bố cục Chia đôi Trên (Đề PDF) / Dưới (Phiếu OMR) + Đáy (Thanh Audio luôn hiện) */
+  .pane-right-wrap {
+    display: contents;
+  }
+
+  .pane-media {
+    order: 1;
+  }
+
+  .pane-omr {
+    order: 2;
+  }
+
+  .workspace-audio-dock {
+    order: 3;
+    flex-shrink: 0;
+    z-index: 25;
+    background-color: var(--bg-surface);
+    border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .workspace-split.mode-split .pane-media {
+    flex: 0 0 53%;
+    max-height: 53%;
+    border-bottom: 2px solid var(--border-strong);
+  }
+
+  .workspace-split.mode-split .pane-omr {
+    flex: 1 1 47%;
+    min-height: 0;
+  }
+
+  .workspace-split.mode-media .pane-media,
+  .workspace-split.mode-omr .pane-omr {
+    flex: 1 1 auto;
+    max-height: none;
+  }
+
+  /* Ẩn doc-toolbar cồng kềnh trên mobile vì đã gộp vào apk-subbar */
+  .doc-toolbar {
+    display: none;
+  }
+
+  /* 4. Khung PDF Canvas cuộn mượt + Nút nổi Zoom Tr.1/28 - 100% + giống hệt APK */
+  .apk-pdf-host {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: #CBD5E1;
+  }
+
+  [data-theme="dark"] .apk-pdf-host {
+    background-color: #0F172A;
+  }
+
+  .apk-pdf-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+    background-color: var(--bg-surface-alt);
+  }
+
+  .apk-spinner {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 3px solid var(--border-strong);
+    border-top-color: var(--primary);
+    animation: apk-spin 0.75s linear infinite;
+  }
+
+  @keyframes apk-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .apk-pdf-scroll {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .apk-pdf-pages-inner {
+    min-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 4px 0 38px;
+  }
+
+  .apk-pdf-page-slot {
+    width: 100%;
+    min-height: 280px;
+    background-color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .apk-page-placeholder {
+    font-size: 12px;
+    font-weight: 700;
+    color: #94A3B8;
+  }
+
+  .apk-pdf-canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    background-color: #FFFFFF;
+  }
+
+  .apk-pdf-zoom-pill {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 8;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background-color: rgba(15, 23, 42, 0.85);
+    color: #FFFFFF;
+    font-size: 11.5px;
+    font-weight: 800;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  }
+
+  .apk-zoom-btn {
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 900;
+    padding: 2px 6px;
+    line-height: 1;
+  }
+
+  .apk-zoom-pct {
+    color: #FBBF24;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 2px 4px;
+  }
+
+  .apk-pdf-local-fab {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    z-index: 8;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: rgba(15, 23, 42, 0.72);
+    color: #FFFFFF;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  }
+
+  /* 5. Phiếu trả lời OMR gọn từng dòng ngang + nút tròn 44x44px chuẩn APK */
+  .part-nav-bar {
+    padding: 4px 8px;
+    gap: 5px;
+  }
+
+  .part-nav-bar .mini-pill-btn,
+  .filter-subbar .mini-pill-btn {
+    min-height: 30px;
+    min-width: 0;
+    padding: 3px 9px;
+    font-size: 11.5px;
+    border-radius: 999px;
+  }
+
+  .filter-subbar {
+    padding: 4px 8px;
+  }
+
+  .questions-scroll {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .part-sticky-header {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .pane-omr .q-card {
+    padding: 6px 8px;
+    border-radius: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .pane-omr .q-card-head {
+    margin-bottom: 0;
+    gap: 4px;
+    flex: 1;
+    min-width: 96px;
+  }
+
+  .pane-omr .q-title {
+    font-size: 13.5px;
+    gap: 4px;
+  }
+
+  /* Ẩn nhãn "Chưa chọn" / "Đã chọn: X" dư thừa trên dòng OMR điện thoại */
+  #exam-questions-list .q-title .badge-neutral,
+  #exam-questions-list .q-title .badge-primary {
+    display: none;
+  }
+
+  .pane-omr .q-card-head .mini-pill-btn {
+    min-height: 32px;
+    min-width: 32px;
+    padding: 4px 6px;
+  }
+
+  .pane-omr .btn-toggle-note {
+    display: none;
+  }
+
+  .pane-omr .q-options-grid {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .pane-omr .opt-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 50%;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .pane-omr .q-note-box {
+    width: 100%;
+    flex-basis: 100%;
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+
+  .rev-q-card:not(.mobile-note-open) .rev-note-box {
+    display: none;
+  }
+
+  /* 6. Thanh Audio chuyên nghiệp gọn dưới đáy y hệt APK */
+  .workspace-audio-dock .audio-box {
+    padding: 6px 10px;
+    gap: 4px;
+    background-color: var(--bg-surface);
+    border-bottom: none;
+  }
+
+  #mv-audio-time {
+    display: inline-block;
+    font-size: 11px;
+  }
+
+  .play-btn-label {
+    display: inline;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .workspace-audio-dock .audio-play-btn {
+    width: auto;
+    height: 36px;
+    padding: 0 12px;
+    gap: 5px;
+    border-radius: 10px;
+    background-color: #F59E0B;
+    color: #FFFFFF;
+  }
+
+  .workspace-audio-dock .mini-pill-btn {
+    min-height: 34px;
+    min-width: 36px;
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+
+  .workspace-audio-dock .audio-range {
+    height: 18px;
+    margin: 0;
+  }
+
+  .workspace-audio-dock .audio-extra-drawer {
+    display: none;
+  }
+
+  .workspace-audio-dock .audio-box.drawer-open .audio-extra-drawer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--border-color);
+  }
+}

@@ -445,14 +445,22 @@
   // ===================== SHELL CHUNG =====================
   function renderShell(activeNav, bodyHtml) {
     const settings = global.ToeicStorage.getSettings();
+    const profile = global.ToeicStorage.getProfile();
     const isDark = settings.theme === 'dark';
     const navItems = [
-      { id: 'dashboard', label: 'Tổng quan', iconName: 'dashboard' },
-      { id: 'notebook', label: 'Sổ tay', iconName: 'book' },
-      { id: 'flashcards', label: 'Flashcards', iconName: 'cards' },
-      { id: 'analytics', label: 'Thống kê', iconName: 'analytics' },
-      { id: 'settings', label: 'Cài đặt', iconName: 'settings' }
+      { id: 'dashboard', label: 'Đề thi', desktopLabel: 'Tổng quan', iconName: 'dashboard' },
+      { id: 'notebook', label: 'Sổ tay', desktopLabel: 'Sổ tay', iconName: 'book' },
+      { id: 'flashcards', label: 'Từ vựng', desktopLabel: 'Flashcards', iconName: 'cards' },
+      { id: 'analytics', label: 'Thống kê', desktopLabel: 'Thống kê', iconName: 'analytics' },
+      { id: 'settings', label: 'Cá nhân', desktopLabel: 'Cài đặt', iconName: 'settings' }
     ];
+    const mobileSubTitles = {
+      dashboard: 'Kho đề thi thực chiến',
+      notebook: 'Sổ tay câu sai & Ghi chú',
+      flashcards: 'Flashcards từ vựng SM-2',
+      analytics: 'Thống kê tiến độ',
+      settings: 'Mục tiêu & Cá nhân'
+    };
 
     const storageWarning = !global.ToeicStorage.isPersistentStorageAvailable
       ? '<div class="banner-warn" data-testid="storage-warning-banner">'
@@ -466,10 +474,10 @@
       + '  <header class="top-header">'
       + '    <div class="top-header-inner">'
       + '      <button type="button" class="brand-btn" id="spa-brand-home">'
-      + '        <div class="brand-logo">' + icon('school', 'icon-lg') + '</div>'
+      + '        <div class="brand-logo"><span class="apk-t-mark mobile-only-inline">T</span><span class="desktop-only-inline">' + icon('school', 'icon-lg') + '</span></div>'
       + '        <div class="brand-text-wrap">'
-      + '          <span class="brand-sub">Luyện thi chuẩn ETS</span>'
-      + '          <span class="brand-title">TOEIC Master</span>'
+      + '          <span class="brand-sub"><span class="mobile-only-inline">TOEIC MASTER PRO</span><span class="desktop-only-inline">Luyện thi chuẩn ETS</span></span>'
+      + '          <span class="brand-title"><span class="mobile-only-inline">' + esc(mobileSubTitles[activeNav] || 'TOEIC Master') + '</span><span class="desktop-only-inline">TOEIC Master</span></span>'
       + '        </div>'
       + '      </button>'
       + '      <nav class="desktop-nav" aria-label="Điều hướng chính">'
@@ -477,11 +485,12 @@
         const active = activeNav === item.id;
         return '<button type="button" class="nav-item' + (active ? ' active' : '') + '" data-nav="' + item.id + '" data-testid="nav-' + item.id + '">'
           + icon(item.iconName, 'icon-sm')
-          + '<span>' + item.label + '</span>'
+          + '<span>' + item.desktopLabel + '</span>'
           + '</button>';
       }).join('')
       + '      </nav>'
       + '      <div class="header-actions">'
+      + '        <span class="apk-streak-pill mobile-only-inline-flex">Streak: ' + (profile.streak || 0) + ' ngày</span>'
       + '        <button type="button" class="icon-btn" id="spa-theme-toggle" data-testid="theme-toggle" title="' + (isDark ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối') + '" aria-label="Đổi giao diện Sáng/Tối">'
       +            icon(isDark ? 'sun' : 'moon', 'icon')
       + '        </button>'
@@ -950,7 +959,7 @@
         activeItemKey: questions[0].key,
         activeMediaTestId: testObj.id,
         qFilter: 'all',
-        mobilePane: 'omr', // 'media' | 'omr'
+        mobilePane: 'split', // 'split' | 'media' | 'omr' (mặc định Chia đôi giống APK!)
         openNoteKeys: new Set()
       };
     }
@@ -999,7 +1008,7 @@
         activeItemKey: questions[0].key,
         activeMediaTestId: testObj.id,
         qFilter: 'all',
-        mobilePane: 'omr',
+        mobilePane: 'split',
         openNoteKeys: new Set()
       };
     }
@@ -1062,7 +1071,7 @@
       activeItemKey: questions[0].key,
       activeMediaTestId: firstTestObj ? firstTestObj.id : null,
       qFilter: 'all',
-      mobilePane: 'omr',
+      mobilePane: 'split',
       openNoteKeys: new Set()
     };
   }
@@ -1089,15 +1098,17 @@
     const totalQ = session.questions.length;
     const partsPresent = Array.from(new Set(session.questions.map(function (q) { return q.part; }))).sort(function (a, b) { return a - b; });
     const partsDict = getPartsDict();
+    const firstPart = partsPresent[0] || 1;
+    const initialDocTab = firstPart <= 4 ? 'lc' : 'rc';
 
     appState.rootEl.innerHTML = ''
       + '<div class="workspace-shell" data-testid="exam-workspace">'
       + '  <header class="workspace-header">'
       + '    <div class="workspace-title-group">'
-      + '      <button type="button" class="icon-btn" id="exam-btn-back" data-testid="exam-back-btn" title="Quay lại">' + icon('arrow-left', 'icon') + '</button>'
+      + '      <button type="button" class="icon-btn" id="exam-btn-back" data-testid="exam-back-btn" title="Quay lại">' + icon('close', 'icon') + '</button>'
       + '      <div style="min-width:0;">'
       + '        <h1 class="workspace-title">' + esc(session.title) + '</h1>'
-      + '        <span class="workspace-subtitle">' + esc(session.subtitle) + '</span>'
+      + '        <span class="workspace-subtitle" id="exam-header-sub">' + esc(session.subtitle) + '</span>'
       + '      </div>'
       + '    </div>'
       + '    <div class="workspace-header-actions">'
@@ -1109,48 +1120,58 @@
       +          icon('matrix', 'icon-sm')
       + '        <span id="exam-answered-badge">0/' + totalQ + '</span>'
       + '      </button>'
-      + '      <button type="button" class="btn btn-success btn-sm" id="exam-btn-submit" data-testid="exam-submit-btn">'
+      + '      <button type="button" class="btn btn-primary btn-sm" id="exam-btn-submit" data-testid="exam-submit-btn">'
       +          icon('check', 'icon-sm')
       + '        <span>Nộp bài</span>'
       + '      </button>'
       + '    </div>'
       + '  </header>'
 
-      // Mobile Switcher Tabs
-      + '  <div class="mobile-pane-tabs" role="tablist">'
-      + '    <button type="button" class="mobile-pane-tab" data-pane-tab="media" data-testid="mobile-tab-media">' + icon('book-open', 'icon-sm') + '<span>Đề thi / Tài liệu</span></button>'
-      + '    <button type="button" class="mobile-pane-tab active" data-pane-tab="omr" data-testid="mobile-tab-omr">' + icon('headphones', 'icon-sm') + '<span>Bảng đáp án & Nghe</span></button>'
+      // Thanh điều khiển Mobile chuẩn APK: Trái [Đề LC | Đề RC], Phải [Chia đôi | Chỉ Đề | Phiếu TL]
+      + '  <div class="mobile-pane-tabs apk-subbar" role="tablist">'
+      + '    <div class="apk-doc-chips">'
+      + '      <button type="button" class="apk-sub-chip' + (initialDocTab === 'lc' ? ' active' : '') + '" data-mobile-doc="lc">Đề LC</button>'
+      + '      <button type="button" class="apk-sub-chip' + (initialDocTab === 'rc' ? ' active' : '') + '" data-mobile-doc="rc">Đề RC</button>'
+      + '    </div>'
+      + '    <div class="apk-layout-chips">'
+      + '      <button type="button" class="mobile-pane-tab apk-mode-chip active" data-pane-tab="split" data-testid="mobile-tab-split">Chia đôi</button>'
+      + '      <button type="button" class="mobile-pane-tab apk-mode-chip" data-pane-tab="media" data-testid="mobile-tab-media">Chỉ Đề</button>'
+      + '      <button type="button" class="mobile-pane-tab apk-mode-chip" data-pane-tab="omr" data-testid="mobile-tab-omr">Phiếu TL</button>'
+      + '    </div>'
       + '  </div>'
 
-      + '  <div class="workspace-split">'
-      + '    <section class="pane-media pane-hidden-mobile" id="exam-pane-media"></section>'
-      + '    <section class="pane-omr" id="exam-pane-omr">'
-      + '      <div id="exam-audio-mount"></div>'
-      + '      <div class="part-nav-bar" id="exam-part-pills">'
+      + '  <div class="workspace-split mode-split" id="exam-workspace-split">'
+      + '    <section class="pane-media" id="exam-pane-media"></section>'
+      + '    <div class="pane-right-wrap">'
+      + '      <div class="workspace-audio-dock" id="exam-audio-mount"></div>'
+      + '      <section class="pane-omr" id="exam-pane-omr">'
+      + '        <div class="part-nav-bar" id="exam-part-pills">'
       + partsPresent.map(function (pId) {
         const pInfo = partsDict[pId];
-        return '<button type="button" class="mini-pill-btn" data-jump-part="' + pId + '">' + esc(pInfo ? pInfo.shortName : ('Part ' + pId)) + '</button>';
+        const pRange = pInfo ? (' (' + pInfo.start + '-' + pInfo.end + ')') : '';
+        return '<button type="button" class="mini-pill-btn" data-jump-part="' + pId + '">P' + pId + pRange + '</button>';
       }).join('')
-      + '      </div>'
-      + '      <div class="filter-subbar">'
-      + '        <div class="flex items-center gap-2">'
-      + '          <button type="button" class="mini-pill-btn active" data-exam-qfilter="all">Tất cả</button>'
-      + '          <button type="button" class="mini-pill-btn" data-exam-qfilter="unanswered">Chưa làm</button>'
-      + '          <button type="button" class="mini-pill-btn" data-exam-qfilter="flagged">Đánh dấu</button>'
       + '        </div>'
+      + '        <div class="filter-subbar">'
+      + '          <div class="flex items-center gap-2">'
+      + '            <button type="button" class="mini-pill-btn active" data-exam-qfilter="all">Tất cả</button>'
+      + '            <button type="button" class="mini-pill-btn" data-exam-qfilter="unanswered">Chưa làm</button>'
+      + '            <button type="button" class="mini-pill-btn" data-exam-qfilter="flagged">Đánh dấu</button>'
+      + '          </div>'
       + (session.mode !== 'full'
         ? '<label class="text-xs font-bold flex items-center gap-2" style="cursor:pointer;white-space:nowrap;">'
           + '<input type="checkbox" id="exam-instant-toggle"' + (session.instantCheck ? ' checked' : '') + '/>'
           + '<span>Kiểm tra ngay</span>'
           + '</label>'
-        : '<span class="text-xs text-muted" style="white-space:nowrap;" title="Phím tắt: 1-4/A-D chọn, N/P chuyển câu, F cắm cờ, Space nghe">' + icon('keyboard', 'icon-sm') + ' 1-4, N/P, F, Space</span>')
-      + '      </div>'
-      + '      <div class="questions-scroll" id="exam-questions-list"></div>'
-      + '    </section>'
+        : '<span class="text-xs text-muted desktop-only-inline" style="white-space:nowrap;" title="Phím tắt: 1-4/A-D chọn, N/P chuyển câu, F cắm cờ, Space nghe">' + icon('keyboard', 'icon-sm') + ' 1-4, N/P, F, Space</span>')
+      + '        </div>'
+      + '        <div class="questions-scroll" id="exam-questions-list"></div>'
+      + '      </section>'
+      + '    </div>'
       + '  </div>'
 
-      // Mobile Sticky Action Dock
-      + '  <div class="mobile-exam-dock" data-testid="mobile-exam-dock">'
+      // Giữ DOM ẩn cho dock cũ để không gãy selector nếu được tham chiếu
+      + '  <div class="mobile-exam-dock hidden" data-testid="mobile-exam-dock">'
       + '    <button type="button" class="btn btn-secondary btn-sm" id="dock-prev-btn">' + icon('chevron-left', 'icon-sm') + '<span>Trước</span></button>'
       + '    <button type="button" class="btn btn-outline btn-sm" id="dock-flag-btn">' + icon('flag', 'icon-sm') + '<span>Cờ</span></button>'
       + '    <button type="button" class="btn btn-outline btn-sm" id="dock-matrix-btn">' + icon('grid', 'icon-sm') + '<span>Lưới</span></button>'
@@ -1159,23 +1180,40 @@
       + '</div>';
 
     // Mount MediaViewer
-    const firstPart = partsPresent[0] || 1;
     const mediaTest = session.testObj || global.TOEIC_TESTS[0];
     const docMount = appState.rootEl.querySelector('#exam-pane-media');
     const audioMount = appState.rootEl.querySelector('#exam-audio-mount');
+
+    function syncMobileDocButtons(activeTab) {
+      appState.rootEl.querySelectorAll('[data-mobile-doc]').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-mobile-doc') === activeTab);
+      });
+    }
 
     global.MediaViewer.mountDoc(docMount, {
       lcPdf: mediaTest.lcPdf,
       rcPdf: mediaTest.rcPdf,
       lcExplPdf: null,
       rcExplPdf: null,
-      initialTab: firstPart <= 4 ? 'lc' : 'rc',
-      title: mediaTest.title
+      initialTab: initialDocTab,
+      title: mediaTest.title,
+      onTabChange: syncMobileDocButtons
     });
 
     global.MediaViewer.mountAudio(audioMount, {
       audioPath: mediaTest.audio,
       title: mediaTest.title + ' - Audio'
+    });
+
+    appState.rootEl.querySelectorAll('[data-mobile-doc]').forEach(function (docBtn) {
+      docBtn.addEventListener('click', function () {
+        const targetDoc = docBtn.getAttribute('data-mobile-doc');
+        global.MediaViewer.setDocTab(targetDoc);
+        syncMobileDocButtons(targetDoc);
+        if (session.mobilePane === 'omr') {
+          setExamMobilePane('split');
+        }
+      });
     });
 
     // Render questions & update badge
@@ -1249,13 +1287,19 @@
 
   function setExamMobilePane(pane) {
     if (!appState.exam) return;
-    appState.exam.mobilePane = pane;
+    const nextPane = pane || 'split';
+    appState.exam.mobilePane = nextPane;
+    const splitWrap = document.getElementById('exam-workspace-split');
     const mediaPane = document.getElementById('exam-pane-media');
     const omrPane = document.getElementById('exam-pane-omr');
-    if (mediaPane) mediaPane.classList.toggle('pane-hidden-mobile', pane !== 'media');
-    if (omrPane) omrPane.classList.toggle('pane-hidden-mobile', pane !== 'omr');
+    if (splitWrap) {
+      splitWrap.classList.remove('mode-split', 'mode-media', 'mode-omr');
+      splitWrap.classList.add('mode-' + nextPane);
+    }
+    if (mediaPane) mediaPane.classList.toggle('pane-hidden-mobile', nextPane === 'omr');
+    if (omrPane) omrPane.classList.toggle('pane-hidden-mobile', nextPane === 'media');
     document.querySelectorAll('[data-pane-tab]').forEach(function (b) {
-      b.classList.toggle('active', b.getAttribute('data-pane-tab') === pane);
+      b.classList.toggle('active', b.getAttribute('data-pane-tab') === nextPane);
     });
   }
 
@@ -1726,7 +1770,9 @@
           btn.addEventListener('click', function () {
             const key = btn.getAttribute('data-matrix-key');
             close();
-            setExamMobilePane('omr');
+            if (session.mobilePane === 'media') {
+              setExamMobilePane('split');
+            }
             focusQuestionCard(key, true);
           });
         });
@@ -2157,7 +2203,8 @@
       testObj: testObj || global.ToeicData.getTestById(items[0] ? items[0].testId : 'ETS_2024_1'),
       items: items,
       filter: 'all', // 'all' | 'incorrect' | 'correct' | 'unanswered' | 'bookmarked'
-      mobilePane: 'omr'
+      mobilePane: 'split',
+      openNoteKeys: new Set()
     };
 
     document.title = 'Xem lại: ' + (attempt.title || testId) + ' - TOEIC Master';
@@ -2171,6 +2218,10 @@
       else cIncorrect++;
     });
 
+    const mTest = appState.review.testObj || global.TOEIC_TESTS[0];
+    const hasRevExpl = Boolean(mTest && (mTest.lcExplPdf || mTest.rcExplPdf));
+    const initRevDoc = hasRevExpl ? 'explLc' : 'lc';
+
     appState.rootEl.innerHTML = ''
       + '<div class="workspace-shell" data-testid="review-workspace">'
       + '  <header class="workspace-header">'
@@ -2178,7 +2229,7 @@
       + '      <button type="button" class="icon-btn" id="rev-btn-back" title="Quay lại kết quả">' + icon('arrow-left', 'icon') + '</button>'
       + '      <div style="min-width:0;">'
       + '        <h1 class="workspace-title">' + esc(attempt.title || testId) + '</h1>'
-      + '        <span class="workspace-subtitle">Xem lại đáp án, lời giải, ghi chú & tạo Flashcard</span>'
+      + '        <span class="workspace-subtitle">Đúng ' + cCorrect + ' • Sai ' + cIncorrect + ' • Trống ' + cUnanswered + '</span>'
       + '      </div>'
       + '    </div>'
       + '    <div class="workspace-header-actions">'
@@ -2186,43 +2237,87 @@
       + '    </div>'
       + '  </header>'
 
-      + '  <div class="mobile-pane-tabs" role="tablist">'
-      + '    <button type="button" class="mobile-pane-tab" data-rev-pane="media">' + icon('lightbulb', 'icon-sm') + '<span>Đề thi & Lời giải</span></button>'
-      + '    <button type="button" class="mobile-pane-tab active" data-rev-pane="omr">' + icon('check-circle', 'icon-sm') + '<span>Đáp án & Ghi chú</span></button>'
+      // Thanh điều khiển Mobile chuẩn APK cho màn Xem lại
+      + '  <div class="mobile-pane-tabs apk-subbar" role="tablist">'
+      + '    <div class="apk-doc-chips">'
+      + '      <button type="button" class="apk-sub-chip' + (initRevDoc === 'lc' ? ' active' : '') + '" data-rev-doc="lc">Đề LC</button>'
+      + '      <button type="button" class="apk-sub-chip" data-rev-doc="rc">Đề RC</button>'
+      + (mTest && mTest.lcExplPdf ? '<button type="button" class="apk-sub-chip' + (initRevDoc === 'explLc' ? ' active' : '') + '" data-rev-doc="explLc">Giải LC</button>' : '')
+      + (mTest && mTest.rcExplPdf ? '<button type="button" class="apk-sub-chip" data-rev-doc="explRc">Giải RC</button>' : '')
+      + '    </div>'
+      + '    <div class="apk-layout-chips">'
+      + '      <button type="button" class="mobile-pane-tab apk-mode-chip active" data-rev-pane="split">Chia đôi</button>'
+      + '      <button type="button" class="mobile-pane-tab apk-mode-chip" data-rev-pane="media">Chỉ Đề</button>'
+      + '      <button type="button" class="mobile-pane-tab apk-mode-chip" data-rev-pane="omr">Đáp án</button>'
+      + '    </div>'
       + '  </div>'
 
-      + '  <div class="workspace-split">'
-      + '    <section class="pane-media pane-hidden-mobile" id="rev-pane-media"></section>'
-      + '    <section class="pane-omr" id="rev-pane-omr">'
-      + '      <div id="rev-audio-mount"></div>'
-      + '      <div class="filter-subbar">'
-      + '        <div class="flex items-center gap-2">'
-      + '          <button type="button" class="mini-pill-btn active" data-rev-filter="all">Tất cả (' + items.length + ')</button>'
-      + '          <button type="button" class="mini-pill-btn" data-rev-filter="incorrect">Sai (' + cIncorrect + ')</button>'
-      + '          <button type="button" class="mini-pill-btn" data-rev-filter="correct">Đúng (' + cCorrect + ')</button>'
-      + '          <button type="button" class="mini-pill-btn" data-rev-filter="unanswered">Trống (' + cUnanswered + ')</button>'
-      + '          <button type="button" class="mini-pill-btn" data-rev-filter="bookmarked">Đã lưu</button>'
+      + '  <div class="workspace-split mode-split" id="rev-workspace-split">'
+      + '    <section class="pane-media" id="rev-pane-media"></section>'
+      + '    <div class="pane-right-wrap">'
+      + '      <div class="workspace-audio-dock" id="rev-audio-mount"></div>'
+      + '      <section class="pane-omr" id="rev-pane-omr">'
+      + '        <div class="filter-subbar">'
+      + '          <div class="flex items-center gap-2">'
+      + '            <button type="button" class="mini-pill-btn active" data-rev-filter="all">Tất cả (' + items.length + ')</button>'
+      + '            <button type="button" class="mini-pill-btn" data-rev-filter="incorrect">Sai (' + cIncorrect + ')</button>'
+      + '            <button type="button" class="mini-pill-btn" data-rev-filter="correct">Đúng (' + cCorrect + ')</button>'
+      + '            <button type="button" class="mini-pill-btn" data-rev-filter="unanswered">Trống (' + cUnanswered + ')</button>'
+      + '            <button type="button" class="mini-pill-btn" data-rev-filter="bookmarked">Đã lưu</button>'
+      + '          </div>'
       + '        </div>'
-      + '      </div>'
-      + '      <div class="questions-scroll" id="rev-questions-list"></div>'
-      + '    </section>'
+      + '        <div class="questions-scroll" id="rev-questions-list"></div>'
+      + '      </section>'
+      + '    </div>'
       + '  </div>'
       + '</div>';
 
-    const mTest = appState.review.testObj || global.TOEIC_TESTS[0];
+    function syncRevMobileDocBtns(activeTab) {
+      appState.rootEl.querySelectorAll('[data-rev-doc]').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-rev-doc') === activeTab);
+      });
+    }
+
     global.MediaViewer.mountDoc(appState.rootEl.querySelector('#rev-pane-media'), {
       lcPdf: mTest.lcPdf,
       rcPdf: mTest.rcPdf,
       lcExplPdf: mTest.lcExplPdf,
       rcExplPdf: mTest.rcExplPdf,
-      initialTab: 'lc',
-      title: mTest.title
+      initialTab: initRevDoc,
+      title: mTest.title,
+      onTabChange: syncRevMobileDocBtns
     });
 
     global.MediaViewer.mountAudio(appState.rootEl.querySelector('#rev-audio-mount'), {
       audioPath: mTest.audio,
       title: mTest.title + ' - Audio Nghe Lại'
     });
+
+    appState.rootEl.querySelectorAll('[data-rev-doc]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const t = btn.getAttribute('data-rev-doc');
+        global.MediaViewer.setDocTab(t);
+        syncRevMobileDocBtns(t);
+        if (appState.review.mobilePane === 'omr') {
+          setRevMobilePane('split');
+        }
+      });
+    });
+
+    function setRevMobilePane(pane) {
+      const next = pane || 'split';
+      appState.review.mobilePane = next;
+      const splitEl = document.getElementById('rev-workspace-split');
+      if (splitEl) {
+        splitEl.classList.remove('mode-split', 'mode-media', 'mode-omr');
+        splitEl.classList.add('mode-' + next);
+      }
+      document.getElementById('rev-pane-media').classList.toggle('pane-hidden-mobile', next === 'omr');
+      document.getElementById('rev-pane-omr').classList.toggle('pane-hidden-mobile', next === 'media');
+      appState.rootEl.querySelectorAll('[data-rev-pane]').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-rev-pane') === next);
+      });
+    }
 
     renderReviewQuestionsList();
 
@@ -2235,13 +2330,7 @@
 
     appState.rootEl.querySelectorAll('[data-rev-pane]').forEach(function (tabBtn) {
       tabBtn.addEventListener('click', function () {
-        const pane = tabBtn.getAttribute('data-rev-pane');
-        appState.review.mobilePane = pane;
-        document.getElementById('rev-pane-media').classList.toggle('pane-hidden-mobile', pane !== 'media');
-        document.getElementById('rev-pane-omr').classList.toggle('pane-hidden-mobile', pane !== 'omr');
-        appState.rootEl.querySelectorAll('[data-rev-pane]').forEach(function (b) {
-          b.classList.toggle('active', b === tabBtn);
-        });
+        setRevMobilePane(tabBtn.getAttribute('data-rev-pane'));
       });
     });
 
@@ -2288,23 +2377,27 @@
       const tObj = global.ToeicData.getTestById(it.testId);
       const hasExpl = tObj && (it.qNum <= 100 ? Boolean(tObj.lcExplPdf) : Boolean(tObj.rcExplPdf));
 
-      return '<div class="q-card' + cardCls + '" data-rev-item="' + esc(noteKey) + '">'
+      const noteOpenMobile = Boolean(noteEntry.note) || (rev.openNoteKeys && rev.openNoteKeys.has(noteKey));
+
+      return '<div class="q-card rev-q-card' + cardCls + (noteOpenMobile ? ' mobile-note-open' : '') + '" data-rev-item="' + esc(noteKey) + '">'
         + '  <div class="q-card-head">'
         + '    <div class="q-title">'
         + '      <span>Câu ' + it.qNum + '</span>'
-        + '      <span class="badge badge-neutral">Part ' + it.part + '</span>'
+        + '      <span class="badge badge-neutral desktop-only-inline-flex">Part ' + it.part + '</span>'
         + (status === 'correct'
           ? '<span class="badge badge-success">Đúng</span>'
           : (status === 'incorrect'
             ? '<span class="badge badge-danger">Sai</span>'
-            : '<span class="badge badge-neutral">Chưa làm</span>'))
+            : '<span class="badge badge-neutral">Trống</span>'))
         + '    </div>'
         + '    <div class="flex items-center gap-2">'
-        + '      <button type="button" class="mini-pill-btn rev-jump-doc" data-test="' + esc(it.testId) + '" data-tab="' + (it.qNum <= 100 ? 'lc' : 'rc') + '">Đề</button>'
+        + '      <button type="button" class="mini-pill-btn rev-jump-doc desktop-only-inline-flex" data-test="' + esc(it.testId) + '" data-tab="' + (it.qNum <= 100 ? 'lc' : 'rc') + '">Đề</button>'
         + (hasExpl
-          ? '<button type="button" class="mini-pill-btn rev-jump-doc" data-test="' + esc(it.testId) + '" data-tab="' + (it.qNum <= 100 ? 'explLc' : 'explRc') + '">Giải</button>'
+          ? '<button type="button" class="mini-pill-btn rev-jump-doc desktop-only-inline-flex" data-test="' + esc(it.testId) + '" data-tab="' + (it.qNum <= 100 ? 'explLc' : 'explRc') + '">Giải</button>'
           : '')
         + '      <button type="button" class="mini-pill-btn rev-btn-bookmark' + (noteEntry.bookmarked ? ' ab-active' : '') + '" data-test="' + esc(it.testId) + '" data-q="' + it.qNum + '" title="Bookmark">' + icon(noteEntry.bookmarked ? 'bookmark-filled' : 'bookmark', 'icon-sm') + '</button>'
+        + '      <button type="button" class="mini-pill-btn rev-mobile-note-toggle mobile-only-inline-flex' + (noteOpenMobile ? ' active' : '') + '" data-note-key="' + esc(noteKey) + '" title="Ghi chú">' + icon('edit', 'icon-sm') + '</button>'
+        + '      <button type="button" class="mini-pill-btn rev-add-fc-mini mobile-only-inline-flex" data-test="' + esc(it.testId) + '" data-part="' + it.part + '" data-q="' + it.qNum + '" title="Thêm Flashcard">' + icon('plus', 'icon-sm') + '</button>'
         + '    </div>'
         + '  </div>'
         + '  <div class="q-options-grid cols-' + opts.length + '">'
@@ -2313,19 +2406,19 @@
           let lbl = opt;
           if (opt === it.correctAns) {
             cls += ' correct-choice';
-            lbl = opt + ' ✓';
+            lbl = opt;
           } else if (opt === it.userAns) {
             cls += ' wrong-choice';
-            lbl = opt + ' ✕';
+            lbl = opt;
           }
           return '<div class="' + cls + '">' + lbl + '</div>';
         }).join('')
         + '  </div>'
-        + '  <div class="flex items-center justify-between text-xs text-muted mt-2">'
+        + '  <div class="flex items-center justify-between text-xs text-muted mt-2 desktop-only-flex">'
         + '    <span>Bạn chọn: <strong>' + esc(it.userAns || '—') + '</strong></span>'
         + '    <span>Đáp án chuẩn: <strong style="color:var(--success-text);">' + esc(it.correctAns || '?') + '</strong></span>'
         + '  </div>'
-        + '  <div class="q-note-box">'
+        + '  <div class="q-note-box rev-note-box">'
         + '    <textarea class="textarea rev-note-ta" data-test="' + esc(it.testId) + '" data-q="' + it.qNum + '" placeholder="Ghi chú từ vựng / cấu trúc ngữ pháp câu ' + it.qNum + '...">' + esc(noteEntry.note) + '</textarea>'
         + '    <div class="flex flex-wrap items-center justify-between gap-2">'
         + '      <div class="flex flex-wrap gap-2">'
@@ -2402,13 +2495,28 @@
       });
     });
 
-    container.querySelectorAll('.rev-add-fc').forEach(function (btn) {
+    container.querySelectorAll('.rev-add-fc, .rev-add-fc-mini').forEach(function (btn) {
       btn.addEventListener('click', function () {
         openFlashcardEditorModal({
           testId: btn.getAttribute('data-test'),
           part: parseInt(btn.getAttribute('data-part'), 10),
           qNum: parseInt(btn.getAttribute('data-q'), 10)
         });
+      });
+    });
+
+    container.querySelectorAll('.rev-mobile-note-toggle').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const nk = btn.getAttribute('data-note-key');
+        if (!rev.openNoteKeys) rev.openNoteKeys = new Set();
+        if (rev.openNoteKeys.has(nk)) rev.openNoteKeys.delete(nk);
+        else rev.openNoteKeys.add(nk);
+        const card = btn.closest('.rev-q-card');
+        if (card) {
+          const isOpen = rev.openNoteKeys.has(nk);
+          card.classList.toggle('mobile-note-open', isOpen);
+          btn.classList.toggle('active', isOpen);
+        }
       });
     });
   }

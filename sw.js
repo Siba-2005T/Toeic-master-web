@@ -9,6 +9,8 @@ const APP_SHELL = [
   '/icon-192.png',
   '/icon-512.png',
   '/css/styles.css',
+  '/js/vendor/pdf.min.js',
+  '/js/vendor/pdf.worker.min.js',
   '/js/icons.js',
   '/js/storage.js',
   '/js/answers-bundle.js',
