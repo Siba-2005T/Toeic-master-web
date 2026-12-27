@@ -42,7 +42,20 @@ const RC_SCORE_TABLE = [
   495 // 100
 ];
 
+function getPartByQuestion(qNum) {
+  const q = Number(qNum);
+  if (!Number.isFinite(q) || q < 1 || q > 200) return null;
+  for (let p = 1; p <= 7; p++) {
+    if (q >= TOEIC_PARTS[p].start && q <= TOEIC_PARTS[p].end) {
+      return TOEIC_PARTS[p];
+    }
+  }
+  return null;
+}
+
 function calculateToeicScore(userAnswers, correctAnswers) {
+  const safeUser = userAnswers || {};
+  const safeCorrect = correctAnswers || {};
   let lcCorrect = 0;
   let rcCorrect = 0;
   const partStats = {};
@@ -63,17 +76,11 @@ function calculateToeicScore(userAnswers, correctAnswers) {
 
   // Chấm từng câu từ 1 -> 200
   for (let q = 1; q <= 200; q++) {
-    const userAns = (userAnswers[q] || '').trim().toUpperCase();
-    const correctAns = (correctAnswers[q] || '').trim().toUpperCase();
-    
-    // Tìm câu hỏi thuộc Part nào
-    let partId = 1;
-    for (let p = 1; p <= 7; p++) {
-      if (q >= TOEIC_PARTS[p].start && q <= TOEIC_PARTS[p].end) {
-        partId = p;
-        break;
-      }
-    }
+    const userAns = String(safeUser[q] || '').trim().toUpperCase();
+    const correctAns = String(safeCorrect[q] || '').trim().toUpperCase();
+
+    const part = getPartByQuestion(q) || TOEIC_PARTS[1];
+    const partId = part.id;
 
     if (!userAns) {
       partStats[partId].unanswered++;
@@ -103,6 +110,96 @@ function calculateToeicScore(userAnswers, correctAnswers) {
   };
 }
 
-// Export cho browser
+function calculatePracticeScore(questionList, userAnswers, correctAnswers) {
+  const list = Array.isArray(questionList) ? questionList : [];
+  const safeUser = userAnswers || {};
+  const safeCorrect = correctAnswers || {};
+
+  const partStats = {};
+  for (let p = 1; p <= 7; p++) {
+    partStats[p] = {
+      id: p,
+      name: TOEIC_PARTS[p].name,
+      shortName: TOEIC_PARTS[p].shortName,
+      section: TOEIC_PARTS[p].section,
+      total: 0,
+      answered: 0,
+      correct: 0,
+      incorrect: 0,
+      unanswered: 0
+    };
+  }
+
+  let answered = 0;
+  let correct = 0;
+  let incorrect = 0;
+  let unanswered = 0;
+
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i];
+    const isObj = item !== null && typeof item === 'object';
+    const qNum = Number(isObj ? (item.qNum !== undefined ? item.qNum : item.q) : item);
+    const ansKey = isObj && item.key ? String(item.key) : String(qNum);
+
+    const rawUser = safeUser[ansKey] !== undefined ? safeUser[ansKey] : safeUser[qNum];
+    let rawCorrect;
+    if (isObj && item.correctAnswer !== undefined) {
+      rawCorrect = item.correctAnswer;
+    } else if (safeCorrect[ansKey] !== undefined) {
+      rawCorrect = safeCorrect[ansKey];
+    } else if (isObj && item.testId && safeCorrect[item.testId] && typeof safeCorrect[item.testId] === 'object') {
+      rawCorrect = safeCorrect[item.testId][qNum];
+    } else {
+      rawCorrect = safeCorrect[qNum];
+    }
+
+    const userAns = String(rawUser || '').trim().toUpperCase();
+    const correctAns = String(rawCorrect || '').trim().toUpperCase();
+
+    const part = getPartByQuestion(qNum);
+    const pStat = part ? partStats[part.id] : null;
+    if (pStat) pStat.total++;
+
+    if (!userAns) {
+      unanswered++;
+      if (pStat) pStat.unanswered++;
+    } else {
+      answered++;
+      if (pStat) pStat.answered++;
+      if (correctAns && userAns === correctAns) {
+        correct++;
+        if (pStat) pStat.correct++;
+      } else {
+        incorrect++;
+        if (pStat) pStat.incorrect++;
+      }
+    }
+  }
+
+  const total = list.length;
+  const accuracyPct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+  return {
+    total,
+    answered,
+    correct,
+    incorrect,
+    unanswered,
+    accuracyPct,
+    partStats
+  };
+}
+
+// Export cho browser (giữ tương thích ngược + bổ sung ToeicScore)
 window.TOEIC_PARTS = TOEIC_PARTS;
 window.calculateToeicScore = calculateToeicScore;
+window.getPartByQuestion = getPartByQuestion;
+window.calculatePracticeScore = calculatePracticeScore;
+window.ToeicScore = {
+  TOEIC_PARTS: TOEIC_PARTS,
+  LC_SCORE_TABLE: LC_SCORE_TABLE,
+  RC_SCORE_TABLE: RC_SCORE_TABLE,
+  calculateToeicScore: calculateToeicScore,
+  getPartByQuestion: getPartByQuestion,
+  calculatePracticeScore: calculatePracticeScore
+};
