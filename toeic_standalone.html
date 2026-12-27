@@ -4246,8 +4246,8 @@ window.ToeicScore = {
     params: {},
     standaloneDownloadAvailable: false,
     standaloneProbeDone: false,
-    liteApkAvailable: false,
-    fullApkAvailable: false,
+    fullApkAvailable: true,
+    fullApkUrl: 'https://github.com/Siba-2005T/Toeic-master-web/releases/download/v2.1.0/ToeicMaster_Full_20_De.apk',
     deferredInstallPrompt: null,
 
     // Dashboard state
@@ -4577,8 +4577,12 @@ window.ToeicScore = {
       .then(function (res) { return res && res.ok ? res.json() : null; })
       .then(function (cfg) {
         if (cfg && typeof cfg === 'object') {
-          appState.liteApkAvailable = Boolean(cfg.hasLiteApk);
-          appState.fullApkAvailable = Boolean(cfg.hasFullApk);
+          if (typeof cfg.hasFullApk === 'boolean') {
+            appState.fullApkAvailable = cfg.hasFullApk;
+          }
+          if (typeof cfg.fullApkUrl === 'string' && cfg.fullApkUrl.trim()) {
+            appState.fullApkUrl = cfg.fullApkUrl.trim();
+          }
           if (appState.currentView === 'dashboard') {
             const slot = document.getElementById('standalone-download-slot');
             if (slot) slot.innerHTML = renderStandaloneDownloadButton();
@@ -4590,26 +4594,18 @@ window.ToeicScore = {
 
   function openInstallAppModal() {
     const hasNativePrompt = Boolean(appState.deferredInstallPrompt);
+    const apkHref = esc(appState.fullApkUrl || 'https://github.com/Siba-2005T/Toeic-master-web/releases/download/v2.1.0/ToeicMaster_Full_20_De.apk');
     const bodyHtml = ''
       + '<div style="display:flex;flex-direction:column;gap:14px;">'
       + '  <div class="card" style="padding:14px;border:1.5px solid var(--primary);">'
       + '    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">'
       +        icon('smartphone', 'icon')
-      + '      <strong style="font-size:15px;">1. Điện thoại Android — Cài đặt file .APK gốc</strong>'
+      + '      <strong style="font-size:15px;">1. Điện thoại Android — Bản .APK Đầy Đủ 20 Đề (Có sẵn PDF &amp; MP3)</strong>'
       + '    </div>'
-      + '    <p class="text-xs text-muted" style="margin:0 0 10px;line-height:1.5;">Ứng dụng Android gốc (Jetpack Compose) tích hợp sẵn 4.000 đáp án 20 đề ETS, chấm điểm 990, Luyện Part, Sổ tay câu sai, Flashcards SM-2, đọc PDF &amp; phát MP3 lặp A-B.</p>'
+      + '    <p class="text-xs text-muted" style="margin:0 0 10px;line-height:1.55;">Bản cài đặt <strong>TOEIC Master v2.1 Full Offline (~552 MB)</strong> đã tích hợp sẵn <strong>100% Đề Reading, Đề Listening, Lời giải chi tiết và Audio MP3 của cả 20 đề ETS 2024 &amp; ETS 2025</strong> bên trong ứng dụng. Tải về cài đặt là vào thi ngay, không cần tải thêm bất kỳ tệp nào và không cần mạng!</p>'
       + '    <div style="display:flex;flex-wrap:wrap;gap:8px;">'
-      + (appState.liteApkAvailable
-        ? '<a href="/ToeicMaster.apk" download="ToeicMaster.apk" class="btn btn-primary btn-sm" data-testid="download-lite-apk-btn">'
-          + icon('download', 'icon-sm') + '<span>Tải ToeicMaster.apk (~18 MB - Nhanh)</span></a>'
-        : '')
-      + (appState.fullApkAvailable
-        ? '<a href="/ToeicApp_Latest.apk" download="ToeicMaster_Full_Offline.apk" class="btn btn-amber btn-sm" data-testid="download-full-apk-btn">'
-          + icon('download', 'icon-sm') + '<span>Tải APK Full Offline (~552 MB - Có sẵn 20 MP3 &amp; PDF)</span></a>'
-        : '')
-      + (!appState.liteApkAvailable && !appState.fullApkAvailable
-        ? '<span class="text-xs text-muted">File APK hiện chưa đặt trên máy chủ này.</span>'
-        : '')
+      + '      <a href="' + apkHref + '" download="ToeicMaster_Full_20_De.apk" class="btn btn-primary btn-sm" data-testid="download-full-apk-btn">'
+      +          icon('download', 'icon-sm') + '<span>Tải APK Đầy Đủ 20 Đề (~552 MB — Đủ PDF &amp; Audio)</span></a>'
       + '    </div>'
       + '  </div>'
 
@@ -4662,14 +4658,12 @@ window.ToeicScore = {
   function renderStandaloneDownloadButton() {
     if (!isHttpProtocol()) return '';
     const parts = [];
-    if (appState.liteApkAvailable || appState.fullApkAvailable || isHttpProtocol()) {
-      parts.push(
-        '<button type="button" class="btn btn-amber btn-sm" data-open-install-app="1" data-testid="install-app-btn">'
-        + icon('download', 'icon-sm')
-        + '<span>Tải App (.APK / iOS)</span>'
-        + '</button>'
-      );
-    }
+    parts.push(
+      '<button type="button" class="btn btn-amber btn-sm" data-open-install-app="1" data-testid="install-app-btn">'
+      + icon('download', 'icon-sm')
+      + '<span>Tải App (.APK Full 20 Đề / iOS)</span>'
+      + '</button>'
+    );
     if (appState.standaloneDownloadAvailable) {
       parts.push(
         '<a href="/toeic_standalone.html" download="toeic_standalone.html" class="btn btn-secondary btn-sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.3);" data-testid="download-standalone-btn">'
